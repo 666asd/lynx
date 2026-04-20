@@ -15,20 +15,24 @@
 
 namespace clay {
 
+class PlatformOverlay;
+
+struct OverlayData {
+  skity::Rect rect;
+  int64_t view_id;
+  int64_t overlay_id;
+  std::shared_ptr<PlatformOverlay> overlay = nullptr;
+};
+
 class PlatformOverlay {
  public:
   virtual ~PlatformOverlay() = default;
 
   virtual fml::RefPtr<OutputSurface> GetOutputSurface() const = 0;
 
-  virtual void OnSurfaceUpdated() {}
-};
+  virtual void PrepareSurface(const OverlayData& overlay_data) {}
 
-struct OverlayData {
-  skity::Rect rect;
-  int64_t view_id;
-  int64_t overlay_id;
-  std::shared_ptr<PlatformOverlay> overlay;
+  virtual void OnSurfaceUpdated() {}
 };
 
 // PlatformOverlayService is a service that can create platform overlay.

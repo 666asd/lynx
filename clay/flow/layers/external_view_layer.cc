@@ -7,6 +7,8 @@
 #include <memory>
 #include <utility>
 
+#include "clay/flow/embedded_views.h"
+
 namespace clay {
 
 ExternalViewLayer::ExternalViewLayer(const clay::ElementId& element_id,
@@ -25,10 +27,10 @@ void ExternalViewLayer::Preroll(PrerollContext* context) {
   MutatorsStack mutators;
   context->state_stack.fill(&mutators);
   std::unique_ptr<OverlayViewParams> params =
-      std::make_unique<OverlayViewParams>(
-          skity::Rect::MakeWH(size_.x, size_.y));
-  context->compositor_state->PrerollOverlayView(element_id_.view_id(),
-                                                std::move(params));
+      std::make_unique<OverlayViewParams>(context->state_stack.transform_4x4(),
+                                          size_, mutators, false);
+  context->compositor_state->PrerollCompositeOverlayView(element_id_.view_id(),
+                                                         std::move(params));
 }
 
 void ExternalViewLayer::Paint(clay::PaintContext& context) const {
@@ -38,7 +40,7 @@ void ExternalViewLayer::Paint(clay::PaintContext& context) const {
   }
   auto previous_canvas = context.canvas;
   clay::GrCanvas* canvas =
-      context.compositor_state->CompositeOverlayView(element_id_.view_id());
+      context.compositor_state->CompositeEmbeddedView(element_id_.view_id());
   context.canvas = canvas;
   context.state_stack.set_delegate(context.canvas);
   PaintChildren(context);

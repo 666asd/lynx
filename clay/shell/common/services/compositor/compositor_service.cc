@@ -22,6 +22,40 @@ namespace clay {
 
 namespace {
 constexpr int64_t kPlatformPresentWaitTimeoutMs = 3000;
+
+std::unordered_map<int64_t, skity::Rect> BuildViewRects(
+    CompositorState& compositor_state) {
+  std::unordered_map<int64_t, skity::Rect> view_rects;
+  const auto& view_params = compositor_state.GetViewParams();
+  for (int64_t view_id : compositor_state.GetCompositionOrder()) {
+    auto it = view_params.find(view_id);
+    if (it == view_params.end() || !it->second) {
+      continue;
+    }
+    view_rects[view_id] = it->second->finalBoundingRect();
+  }
+  return view_rects;
+}
+
+std::vector<OverlayData> BuildOverlayData(
+    CompositorState& compositor_state,
+    std::unordered_map<int64_t, skity::Rect> overlay_rects) {
+  std::vector<OverlayData> overlays;
+  overlays.reserve(overlay_rects.size());
+  int64_t overlay_id = 0;
+  for (int64_t view_id : compositor_state.GetCompositionOrder()) {
+    auto rect = overlay_rects.find(view_id);
+    if (rect == overlay_rects.end()) {
+      continue;
+    }
+    overlays.push_back(OverlayData{
+        .rect = rect->second,
+        .view_id = view_id,
+        .overlay_id = overlay_id++,
+    });
+  }
+  return overlays;
+}
 }  // namespace
 
 bool CompositorService::SubmitFrame(
@@ -37,58 +71,42 @@ bool CompositorService::SubmitFrame(
 
   had_hybrid_composited_ = true;
 
-  // TODO(haoyoufeng.aji) support external overlay views
   bool did_encode = true;
   std::unordered_map<int64_t, OverlayData> platform_overlays;
   std::vector<std::pair<SurfaceFrame::SubmitCallback, SurfaceFrame::SubmitInfo>>
       submit_infos;
   submit_infos.reserve(compositor_state->GetCompositionOrder().size() + 1);
-  std::unordered_map<int64_t, skity::Rect> view_rects;
+  std::unordered_map<int64_t, skity::Rect> view_rects =
+      BuildViewRects(*compositor_state);
 
-  for (int64_t view_id : compositor_state->GetCompositionOrder()) {
-    view_rects[view_id] =
-        compositor_state->GetViewParams()[view_id]->finalBoundingRect();
-  }
-
-  std::unordered_map<int64_t, skity::Rect> overlay_layers = SliceViews(
+  std::unordered_map<int64_t, skity::Rect> overlay_rects = SliceViews(
       background_frame->GetCanvas(), compositor_state->GetCompositionOrder(),
       compositor_state->GetSlices(), view_rects);
+  std::vector<OverlayData> overlay_render_requests =
+      BuildOverlayData(*compositor_state, std::move(overlay_rects));
 
   // background frame must come first since it's the "current" surface
   background_frame->set_submit_info({.present_with_transaction = true});
   did_encode &= background_frame->Encode();
   submit_infos.push_back(background_frame->PrepareSubmit());
 
-  size_t required_overlay_layers = 0;
-  for (int64_t view_id : compositor_state->GetCompositionOrder()) {
-    std::unordered_map<int64_t, skity::Rect>::const_iterator overlay =
-        overlay_layers.find(view_id);
-    if (overlay == overlay_layers.end()) {
-      continue;
-    }
-    required_overlay_layers++;
-  }
+  CreateMissingSurfaces(overlay_render_requests.size(), context);
 
-  CreateMissingSurfaces(required_overlay_layers, context);
-
-  int64_t overlay_id = 0;
-  for (int64_t view_id : compositor_state->GetCompositionOrder()) {
-    std::unordered_map<int64_t, skity::Rect>::const_iterator it =
-        overlay_layers.find(view_id);
-    if (it == overlay_layers.end()) {
-      continue;
-    }
-    auto& [_, overlay_rect] = *it;
+  for (OverlayData& overlay_data : overlay_render_requests) {
+    const skity::Rect& overlay_rect = overlay_data.rect;
     CompositorSurface& compositor_surface = GetCompositorSurface();
-
+    overlay_data.overlay = compositor_surface.platform_overlay;
+    compositor_surface.platform_overlay->PrepareSurface(overlay_data);
     std::unique_ptr<SurfaceFrame> frame =
         compositor_surface.surface->AcquireFrame(
-            compositor_state->GetFrameSize());
+            {overlay_rect.Width(), overlay_rect.Height()});
 
     // If frame is null, AcquireFrame already printed out an error message.
     if (!frame) {
       continue;
     }
+    frame->Prepare(std::make_optional<skity::Rect>(
+        {0, 0, overlay_rect.Width(), overlay_rect.Height()}));
     clay::GrCanvas* overlay_canvas = frame->GetCanvas();
     int restore_count = CANVAS_GET_SAVE_COUNT(overlay_canvas);
     CANVAS_SAVE(overlay_canvas);
@@ -97,20 +115,15 @@ bool CompositorService::SubmitFrame(
         skity::Rect::MakeWH(overlay_rect.Width(), overlay_rect.Height()));
     CANVAS_CLEAR(overlay_canvas, clay::Color::kTransparent());
     CANVAS_TRANSLATE(overlay_canvas, -overlay_rect.X(), -overlay_rect.Y());
-    compositor_state->GetSlices()[view_id]->render_into(overlay_canvas);
+    compositor_state->GetSlices()[overlay_data.view_id]->render_into(
+        overlay_canvas);
     CANVAS_RESTORE_TO_COUNT(overlay_canvas, restore_count);
 
     frame->set_submit_info({.present_with_transaction = true});
     did_encode &= frame->Encode();
 
-    platform_overlays[view_id] = OverlayData{
-        .rect = overlay_rect,                           //
-        .view_id = view_id,                             //
-        .overlay_id = overlay_id,                       //
-        .overlay = compositor_surface.platform_overlay  //
-    };
+    platform_overlays[overlay_data.view_id] = overlay_data;
     submit_infos.emplace_back(frame->PrepareSubmit());
-    overlay_id++;
   }
 
   std::vector<std::shared_ptr<PlatformOverlay>> unused_overlays =

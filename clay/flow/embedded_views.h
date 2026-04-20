@@ -252,12 +252,15 @@ class MutatorsStack {
 class EmbeddedViewParams {
  public:
   EmbeddedViewParams() = default;
+  virtual ~EmbeddedViewParams() = default;
 
   EmbeddedViewParams(skity::Matrix matrix, skity::Vec2 size_points,
-                     MutatorsStack mutators_stack)
+                     MutatorsStack mutators_stack,
+                     bool enable_intersection_search = true)
       : matrix_(matrix),
         size_points_(size_points),
-        mutators_stack_(mutators_stack) {
+        mutators_stack_(mutators_stack),
+        enable_intersection_search_(enable_intersection_search) {
     clay::GrPath path;
     skity::Rect starting_rect =
         skity::Rect::MakeWH(size_points.x, size_points.y);
@@ -265,6 +268,8 @@ class EmbeddedViewParams {
     PATH_TRANSFORM(path, matrix);
     RECT_ASSIGN(final_bounding_rect_, PATH_GET_BOUNDS(path));
   }
+
+  virtual bool IsOverlayView() const { return false; }
 
   // The transformation Matrix corresponding to the sum of all the
   // transformations in the platform view's mutator stack.
@@ -280,6 +285,8 @@ class EmbeddedViewParams {
   // Clippings are ignored.
   const skity::Rect& finalBoundingRect() const { return final_bounding_rect_; }
 
+  bool EnableIntersectionSearch() const { return enable_intersection_search_; }
+
   // Pushes the stored DlImageFilter object to the mutators stack.
   void PushImageFilter(std::shared_ptr<const clay::ImageFilter> filter,
                        const skity::Rect& filter_rect) {
@@ -287,7 +294,8 @@ class EmbeddedViewParams {
   }
 
   bool operator==(const EmbeddedViewParams& other) const {
-    return size_points_ == other.size_points_ &&
+    return IsOverlayView() == other.IsOverlayView() &&
+           size_points_ == other.size_points_ &&
            mutators_stack_ == other.mutators_stack_ &&
            final_bounding_rect_ == other.final_bounding_rect_ &&
            matrix_ == other.matrix_;
@@ -298,6 +306,20 @@ class EmbeddedViewParams {
   skity::Vec2 size_points_;
   MutatorsStack mutators_stack_;
   skity::Rect final_bounding_rect_;
+  bool enable_intersection_search_ = true;
+};
+
+class OverlayViewParams : public EmbeddedViewParams {
+ public:
+  OverlayViewParams() = default;
+
+  OverlayViewParams(skity::Matrix matrix, skity::Vec2 size_points,
+                    MutatorsStack mutators_stack,
+                    bool enable_intersection_search = true)
+      : EmbeddedViewParams(matrix, size_points, mutators_stack,
+                           enable_intersection_search) {}
+
+  bool IsOverlayView() const override { return true; }
 };
 
 // The |PlatformViewLayer| calls |CompositeEmbeddedView| in its |Paint|
@@ -322,12 +344,14 @@ class EmbedderViewSlice {
   virtual void end_recording() = 0;
   virtual std::list<skity::Rect> searchNonOverlappingDrawnRects(
       const skity::Rect& query) const = 0;
+  bool enable_intersection_search_ = false;
 };
 
 #ifndef ENABLE_SKITY
 class SkPictureEmbedderViewSlice : public EmbedderViewSlice {
  public:
-  explicit SkPictureEmbedderViewSlice(skity::Rect view_bounds);
+  explicit SkPictureEmbedderViewSlice(skity::Rect view_bounds,
+                                      bool enable_intersection_search = true);
   ~SkPictureEmbedderViewSlice() override = default;
 
   SkCanvas* canvas() override;
@@ -344,7 +368,8 @@ class SkPictureEmbedderViewSlice : public EmbedderViewSlice {
 #else
 class SkityPictureEmbedderViewSlice : public EmbedderViewSlice {
  public:
-  explicit SkityPictureEmbedderViewSlice(skity::Rect view_bounds);
+  explicit SkityPictureEmbedderViewSlice(
+      skity::Rect view_bounds, bool enable_intersection_search = true);
   ~SkityPictureEmbedderViewSlice() override = default;
 
   skity::Canvas* canvas() override;

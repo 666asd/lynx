@@ -298,11 +298,9 @@ void PaintingContext::CompositeChild(RenderObject* child,
   PendingOffsetLayer* layer =
       static_cast<PendingOffsetLayer*>(child->GetLayer());
   if (layer) {
-    if (!child->IsExternalView()) {
-      layer->SetOffset(offset);
-    } else {
-      layer->SetOffset({});
-    }
+    // TODO(wangchen.wc.yusei): Verify on Android. ExternalViews previously had
+    // their offset forced to {} because Android overlays are full-screen.
+    layer->SetOffset(offset);
   }
 }
 

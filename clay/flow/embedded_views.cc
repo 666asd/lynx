@@ -15,12 +15,13 @@
 namespace clay {
 #ifndef ENABLE_SKITY
 SkPictureEmbedderViewSlice::SkPictureEmbedderViewSlice(
-    skity::Rect view_bounds) {
+    skity::Rect view_bounds, bool enable_intersection_search) {
   auto rtree_factory = RTreeFactory();
   rtree_ = rtree_factory.getInstance();
   recorder_ = std::make_unique<SkPictureRecorder>();
   recorder_->beginRecording(clay::ConvertSkityRectToSkRect(view_bounds),
                             &rtree_factory);
+  enable_intersection_search_ = enable_intersection_search;
 }
 SkCanvas* SkPictureEmbedderViewSlice::canvas() {
   return recorder_->getRecordingCanvas();
@@ -48,11 +49,12 @@ void SkPictureEmbedderViewSlice::render_into(SkCanvas* canvas) {
 }
 #else
 SkityPictureEmbedderViewSlice::SkityPictureEmbedderViewSlice(
-    skity::Rect view_bounds) {
+    skity::Rect view_bounds, bool enable_intersection_search) {
   recorder_ = std::make_unique<skity::PictureRecorder>();
   skity::DisplayListBuildOptions options;
   options.build_rtree = true;
   recorder_->BeginRecording(view_bounds, options);
+  enable_intersection_search_ = enable_intersection_search;
 }
 
 skity::Canvas* SkityPictureEmbedderViewSlice::canvas() {

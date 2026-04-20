@@ -47,9 +47,13 @@ class PresenterService
 
   virtual void CompositePlatformView(int64_t id,
                                      const EmbeddedViewParams &params) = 0;
+  virtual void CompositeOverlayView(int64_t id,
+                                    const EmbeddedViewParams &params) {}
   virtual void BringPlatformViewToFront(int64_t id) = 0;
+  virtual void BringOverlayViewToFront(int64_t id) {}
   virtual void DisposePlatformView(int64_t id) = 0;
   virtual void HidePlatformView(int64_t id) = 0;
+  virtual void HideOverlayView(int64_t id) {}
 
   std::vector<int64_t> GetPlatformViewsToDispose(
       const std::vector<int64_t> &composition_order);

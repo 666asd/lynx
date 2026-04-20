@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "clay/common/service/service_manager.h"
-#include "clay/flow/compositor/overlay_views.h"
 #include "clay/flow/embedded_views.h"
 #include "clay/gfx/rendering_backend.h"
 
@@ -25,11 +24,10 @@ class CompositorState {
   void PrerollCompositeEmbeddedView(int view_id,
                                     std::unique_ptr<EmbeddedViewParams> params);
 
+  void PrerollCompositeOverlayView(int view_id,
+                                   std::unique_ptr<OverlayViewParams> params);
+
   clay::GrCanvas* CompositeEmbeddedView(int view_id);
-
-  void PrerollOverlayView(int view_id,
-                          std::unique_ptr<OverlayViewParams> params);
-
   clay::GrCanvas* CompositeOverlayView(int view_id);
 
   void PushFilterToVisitedPlatformViews(
@@ -50,6 +48,9 @@ class CompositorState {
   }
 
  private:
+  void PrerollCompositeView(int view_id,
+                            std::unique_ptr<EmbeddedViewParams> params);
+
   skity::Vec2 frame_size_;
 
   // The order of composition. Each entry contains a unique id for the platform
@@ -61,17 +62,9 @@ class CompositorState {
   // the end of the last leaf node in the layer tree.
   std::unordered_map<int64_t, std::unique_ptr<EmbedderViewSlice>> slices_;
 
-  // The params for a platform view, which contains the size, position and
-  // mutation stack.
+  // The params for a platform or overlay view, which contains the size,
+  // position, mutation stack, and concrete view params type.
   std::unordered_map<int64_t, std::unique_ptr<EmbeddedViewParams>> view_params_;
-
-  // slices for overlay views
-  std::unordered_map<int64_t, std::unique_ptr<EmbedderViewSlice>>
-      overlay_slices_;
-
-  // The params for a overlay view, which contains the bounds rect.
-  std::unordered_map<int64_t, std::unique_ptr<OverlayViewParams>>
-      overlay_view_params_;
 };
 
 }  // namespace clay
