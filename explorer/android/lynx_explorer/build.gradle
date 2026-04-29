@@ -6,7 +6,6 @@ apply plugin: 'kotlin-android'
 apply plugin: 'kotlin-android-extensions'
 apply plugin: 'kotlin-kapt'
 
-
 android {
     compileSdkVersion rootProject.ext.compileSdkVersion
 
@@ -27,6 +26,7 @@ android {
             // Sparkling's transitive deps can include Kotlin module files that
             // duplicate those produced by Lynx's own modules.
             pickFirst 'META-INF/*.kotlin_module'
+            pickFirst '**/libnapi_adapter.so'
         }
     }
 
@@ -78,6 +78,9 @@ android {
     }
 
     sourceSets {
+        main {
+            jniLibs.srcDirs = ["src/main/jniLibs"]
+        }
         asan {
             jni.srcDirs = ["../../core/build/gen"]
         }
@@ -85,6 +88,17 @@ android {
             jni.srcDirs = ["../../core/build/gen"]
         }
 
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "CMakeLists.txt"
+        }
+    }
+}
+tasks.whenTaskAdded { task ->
+    if (task.name == 'preBuild' || task.name.startsWith('externalNativeBuild')) {
+        task.dependsOn ':LynxAndroid:extractJNIFiles'
     }
 }
 

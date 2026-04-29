@@ -1,4 +1,3 @@
-
 # Building Lynx Explorer for Harmony
 
 This document provides instructions for building the Lynx Explorer Harmony app from source.
@@ -25,6 +24,7 @@ export HARMONY_HOME=/Applications/DevEco-Studio.app/Contents/sdk/
 ```
 
 Also, ensure the `hdc` and `ohpm` tools are in your `PATH`.
+
 - `hdc` is located at `$HARMONY_HOME/default/openharmony/toolchains/hdc`.
 - `ohpm` is located at `/Applications/DevEco-Studio.app/Contents/tools/ohpm/bin`.
 
@@ -108,3 +108,43 @@ After a successful build, you can use DevEco Studio or the `hdc` command-line to
 ```
 hdc install explorer/harmony/lynx_explorer/build/default/outputs/default/lynx_explorer-default-unsigned.hap
 ```
+
+## Node-API Addons
+
+The open-source Explorer Harmony sample includes a `LynxNodeAPI` host module and native loader example for integrating a Node-API addon.
+
+For the experimental capability model, SDK prerequisites, the role of the sample `LynxNodeAPIModule` in Explorer, and addon authoring guidance, see [Lynx Node-API Addons](../docs/lynx-node-api.md). This section only covers Harmony-specific packaging and build integration.
+
+### Where to put the addon
+
+On Harmony, the addon must be packaged as a native shared library so it is available in the process dynamic loader search paths at runtime.
+
+Recommended layout for the open-source Explorer demo:
+
+- `explorer/harmony/lynx_explorer/src/main/cpp/napi_addons/<abi>/`
+
+All regular files under the current ABI directory are copied into the native libs output directory automatically, so `dlopen("lib<addon>.so")` can find the addon from the default loader search paths at runtime.
+
+### How it is selected
+
+The open-source Harmony Explorer no longer requires addon selection through environment variables or CMake arguments.
+
+Instead, it uses the fixed directory:
+
+```bash
+explorer/harmony/lynx_explorer/src/main/cpp/napi_addons/<abi>/
+```
+
+During the build, all regular files under the current ABI directory are packaged into the HAP native libs output for that ABI.
+
+### How to enable it for a page
+
+The current Harmony Explorer sample only enables the Node-API example integration when the page URL query includes `enable_napi_addon=1` (or `enable_napi_addon=true`).
+
+Example:
+
+- `file://lynx?local://homepage.lynx.bundle?enable_napi_addon=1`
+
+### How it is resolved
+
+When JS calls `requireNodeAddon("<addon>")`, the loader will try common candidates such as `lib<addon>.so` from the process default library search paths. `<addon>` should match the library basename without the `lib` prefix and `.so` suffix.

@@ -272,6 +272,8 @@ task configGnCompileParas {
             JSONObject gnBuildArgs_list = new JSONObject(gnBuildArgsList)
             String buildType = it
             gnBuildArgs_list.put("build_lepus_compile", "false")
+            gnBuildArgs_list.put("enable_lepusng_worklet", "true")
+            gnBuildArgs_list.put("enable_napi_binding", "true")
             gnBuildArgs_list.put("enable_memory_tracing", "\"$enable_memory_tracing\"")
             gnBuildArgs_list.put("enable_lite", "\"$enable_lite\"")
             gnBuildArgs_list.put("enable_lto", "\"$enable_lto\"")
@@ -330,10 +332,10 @@ dependencies {
     androidTestImplementation "com.google.auto.service:auto-service-annotations:1.0-rc5"
     androidTestAnnotationProcessor "com.google.auto.service:auto-service:1.0-rc5"
 
-    implementation 'org.lynxsdk.lynx:primjs:3.8.0-alpha.6'
-    extractJNI 'org.lynxsdk.lynx:primjs:3.8.0-alpha.6'
-    implementation 'org.lynxsdk.lynx:primjsWasm:3.8.0-alpha.6'
-    extractJNI 'org.lynxsdk.lynx:primjsWasm:3.8.0-alpha.6'
+    implementation 'org.lynxsdk.lynx:primjs:3.9.0-alpha.1'
+    extractJNI 'org.lynxsdk.lynx:primjs:3.9.0-alpha.1'
+    implementation 'org.lynxsdk.lynx:primjsWasm:3.9.0-alpha.1'
+    extractJNI 'org.lynxsdk.lynx:primjsWasm:3.9.0-alpha.1'
     extractJNI 'org.lynxsdk.lynx:v8so:11.1.277.4'
 
     api project(':LynxJSSDK')

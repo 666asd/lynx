@@ -65,6 +65,38 @@ cd explorer/darwin/ios/lynx_explorer
 2. After step 1, `LynxExplorer.xcworkspace` will be generated in the lynx_explorer directory. Open `LynxExplorer.xcworkspace` by Xcode.
 3. Select `LynxExplorer` to execute the build in Xcode.
 
+## Node-API Addons (.node)
+
+The open-source Explorer iOS sample includes a `LynxNodeAPI` host module and native loader example for integrating a Node-API addon.
+
+For the experimental capability model, SDK prerequisites, the role of the sample `LynxNodeAPIModule` in Explorer, and addon authoring guidance, see [Lynx Node-API Addons](../../docs/lynx-node-api.md). This section only covers iOS-specific packaging.
+
+### Where to put the addon
+
+On iOS, the addon must be embedded in the app bundle as a code-signed dynamic library (or framework) so `dlopen()` can load it at runtime.
+
+Recommended layout (works with `@rpath`):
+1. Add `<addon>.node` to the Xcode project.
+2. In the app target, add it to "Frameworks, Libraries, and Embedded Content" and set it to "Embed & Sign".
+
+This results in:
+- `<App>.app/Frameworks/<addon>.node`
+
+Alternatively, you can ship it as a framework:
+- `<App>.app/Frameworks/<addon>.framework/<addon>`
+
+### How to enable it for a page
+
+The current iOS Explorer sample only enables the Node-API example integration when the page URL query includes `enable_napi_addon=1` (or `enable_napi_addon=true`).
+
+Example:
+
+- `file://lynx?local://homepage.lynx.bundle?enable_napi_addon=1`
+
+### How it is resolved
+
+When JS calls `requireNodeAddon("<addon>")`, the loader will try `@rpath/<addon>.node` first, then fall back to framework-style paths.
+
 ## Troubleshooting
 
 ### Using a Personal Team to Run on Device

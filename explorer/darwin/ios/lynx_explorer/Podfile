@@ -48,7 +48,8 @@ target 'LynxExplorer' do
     'Behavior',
   ]
 
-  pod 'PrimJS', :subspecs => ['quickjs', 'napi']
+  pod 'PrimJS', '3.9.0-alpha.2', :subspecs => ['quickjs', 'napi']
+  pod 'LynxWeakNodeAPI', '0.0.3-alpha.2', :subspecs => ['core', 'primjs_bridge']
 
   pod 'SDWebImage','5.15.5'
   pod 'SDWebImageWebPCoder', '0.11.0'

@@ -250,3 +250,39 @@ If the adb command is not found, you can add the path to the adb command in the 
     ```
 
     Instead of using PowerShell to execute the commands above, you can also add $ANDROID_HOME/platform-tools to user scope's environment variables Path through "Editing System Environment Variables".
+
+
+## Node-API Addons
+
+The open-source Explorer Android sample includes a `LynxNodeAPI` host module and native loader example for integrating a Node-API addon.
+
+For the experimental capability model, SDK prerequisites, the role of the sample `LynxNodeAPIModule` in Explorer, and addon authoring guidance, see [Lynx Node-API Addons](../docs/lynx-node-api.md). This section only covers Android-specific packaging.
+
+### Where to put the addon
+
+To make the addon loadable on Android, package it as a native library so it ends up in the app's native library directory.
+
+- Lynx Explorer: put `lib<addon>.so` under `explorer/android/lynx_explorer/src/main/jniLibs/<abi>/`
+
+`<abi>` is one of: `arm64-v8a`, `armeabi-v7a`, `x86_64`, etc.
+
+If you only have addon binaries for a subset of ABIs, configure the Android build ABI list in:
+- `explorer/android/gradle.properties`
+
+Example:
+
+```gradle
+abiList=arm64-v8a
+```
+
+### How to enable it for a page
+
+The current Android Explorer sample only enables the Node-API example integration when the page URL query includes `enable_napi_addon=1` (or `enable_napi_addon=true`).
+
+Example:
+
+- `file://lynx?local://homepage.lynx.bundle?enable_napi_addon=1`
+
+### How it is resolved
+
+When JS calls `requireNodeAddon("<addon>")`, the loader will try common candidates such as `lib<addon>.so` from the process default library search paths. `<addon>` should match the library basename without the `lib` prefix and `.so` suffix.
