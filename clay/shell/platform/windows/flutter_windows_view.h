@@ -85,6 +85,10 @@ class FlutterWindowsView : public WindowBindingHandlerDelegate,
 
   std::optional<clay::Rect> GetDamageRegion();
 
+  bool RequiresSurfaceYAxisFlip() const;
+
+  int SurfaceHeight() const;
+
   // Sets the cursor that should be used when the mouse is over the Flutter
   // content. See mouse_cursor.dart for the values and meanings of
   // cursor_name.

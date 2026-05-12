@@ -158,6 +158,14 @@ std::optional<clay::Rect> FlutterWindowsView::GetDamageRegion() {
   return surface_->GetDamageRegion();
 }
 
+bool FlutterWindowsView::RequiresSurfaceYAxisFlip() const {
+  return surface_ && surface_->RequiresYAxisFlip();
+}
+
+int FlutterWindowsView::SurfaceHeight() const {
+  return surface_ ? surface_->height() : 0;
+}
+
 void FlutterWindowsView::UpdateFlutterCursor(clay::CursorTypes cursor_type) {
   binding_handler_->UpdateFlutterCursor(cursor_type);
 }
@@ -623,7 +631,7 @@ void FlutterWindowsView::CreateRenderSurface() {
     PhysicalWindowBounds bounds = binding_handler_->GetPhysicalWindowBounds();
     bool enable_vsync = binding_handler_->NeedsVSync();
     surface_ = engine_->egl_manager()->CreateWindowSurface(
-        egl::GLImplementationType::kAngleEGL,
+        egl::GLImplementationType::kAngleEGLDirectComposition,
         std::get<HWND>(*GetRenderTarget()), bounds.width, bounds.height);
     UpdateVsync(engine_, surface_.get(), enable_vsync);
     resize_target_width_ = bounds.width;

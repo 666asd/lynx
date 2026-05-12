@@ -9,6 +9,7 @@
 #define CLAY_SHELL_PLATFORM_WINDOWS_EGL_SURFACE_H_
 
 #include <EGL/egl.h>
+#include <EGL/eglext.h>
 
 #include <optional>
 #include <vector>
@@ -69,10 +70,14 @@ class Surface {
 
   virtual void SetDamageRegion(const clay::Rect& region);
 
-  std::optional<clay::Rect> GetDamageRegion() const;
+  virtual std::optional<clay::Rect> GetDamageRegion() const;
+
+  virtual bool RequiresYAxisFlip() const { return false; }
 
  protected:
   void AddDamageRegion(const clay::Rect& rect);
+  bool SupportsBufferAge() const;
+  bool SupportsSwapBuffersWithDamage() const;
 
   bool is_valid_ = true;
 
@@ -81,7 +86,11 @@ class Surface {
   EGLSurface surface_ = EGL_NO_SURFACE;
 
   std::vector<BufferInfo> buffers_;
+  std::vector<clay::Rect> damage_history_;
   int current_buffer_index_ = 0;
+  std::optional<clay::Rect> pending_damage_region_;
+  bool supports_buffer_age_ = false;
+  PFNEGLSWAPBUFFERSWITHDAMAGEEXTPROC swap_buffers_with_damage_ = nullptr;
 
   BASE_DISALLOW_COPY_AND_ASSIGN(Surface);
 };

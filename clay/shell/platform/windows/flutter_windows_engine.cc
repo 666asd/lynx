@@ -635,6 +635,12 @@ void FlutterWindowsEngine::GLContextSetDamageRegion(
   int top = static_cast<int>(std::floor(damage_rect.Top()));
   int right = static_cast<int>(std::ceil(damage_rect.Right()));
   int bottom = static_cast<int>(std::ceil(damage_rect.Bottom()));
+  if (view_->RequiresSurfaceYAxisFlip()) {
+    int surface_height = view_->SurfaceHeight();
+    int flipped_top = surface_height - bottom;
+    bottom = surface_height - top;
+    top = flipped_top;
+  }
   view_->SetDamageRegion({left, top, right - left, bottom - top});
 }
 
@@ -659,6 +665,15 @@ bool FlutterWindowsEngine::GLContextFBOResetAfterPresent() const {
   return true;
 }
 
+skity::Matrix FlutterWindowsEngine::GLContextSurfaceTransformation() const {
+  if (!view_ || !view_->RequiresSurfaceYAxisFlip()) {
+    return skity::Matrix();
+  }
+  return skity::Matrix(1.0f, 0.0f, 0.0f, 0.0f, -1.0f,
+                       static_cast<float>(view_->SurfaceHeight()), 0.0f, 0.0f,
+                       1.0f);
+}
+
 GPUSurfaceGLDelegate::GLProcResolver FlutterWindowsEngine::GetGLProcResolver()
     const {
   return [](const char* name) -> void* {
@@ -671,9 +686,9 @@ SurfaceFrame::FramebufferInfo FlutterWindowsEngine::GLContextFramebufferInfo()
   auto info = SurfaceFrame::FramebufferInfo{};
   info.supports_readback = true;
   info.supports_partial_repaint = true;
-  // Unspecified damage (nullopt) invokes full-frame rasterization (no partial
-  // redraw); use an empty skity::Rect to indicate no existing damage.
-  info.existing_damage = skity::Rect();
+  // Leave existing_damage unspecified here so GPUSurfaceGLSkity can use the
+  // surface-specific damage returned by GLContextFBO().
+  info.existing_damage = std::nullopt;
   return info;
 }
 
