@@ -69,6 +69,12 @@ lynx_core_source_set("embedder") {
     "lynx_vsync_monitor_priv.h",
     "memory/lynx_memory.cc",
   ]
+  if (enable_inspector) {
+    sources += [
+      "devtool_settings_embedder.cc",
+      "devtool_settings_embedder.h",
+    ]
+  }
   if (is_win || is_mac) {
     sources += [
       "native_view/lynx_texture_view.cc",
