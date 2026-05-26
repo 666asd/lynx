@@ -144,6 +144,7 @@ source_set("flutter_windows_source") {
   deps = [
     ":chromium_cursor_resources",
     ":flutter_windows_utils",
+    "../../../../gfx:gfx",
     "../../../../third_party/rapidjson",
     "../../../common/graphics:gl_scoped_binder",
     "../../../fml:fml",
