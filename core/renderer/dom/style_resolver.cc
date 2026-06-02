@@ -850,6 +850,12 @@ std::unique_ptr<css::MediaQueryEvaluator> BuildMediaQueryEvaluator(
                        : env_config.ScreenHeight();
     values = css::MediaValues::WithViewport(width, height,
                                             env_config.DevicePixelRatio());
+    int32_t scheme = env_config.PreferredColorScheme();
+    if (scheme == 1) {
+      values.SetPreferredColorScheme(css::MediaPreferredColorScheme::kDark);
+    } else if (scheme == 0) {
+      values.SetPreferredColorScheme(css::MediaPreferredColorScheme::kLight);
+    }
     if (Element* root = element_manager->root()) {
       values.SetRootFontSize(root->GetFontSize());
     }

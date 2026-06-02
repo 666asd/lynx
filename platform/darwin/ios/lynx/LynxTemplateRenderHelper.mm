@@ -197,6 +197,9 @@
 
   // FIXME
   shell_->SetFontScale(_fontScale);
+  if (_colorScheme != LynxColorSchemeLight) {
+    shell_->UpdateColorScheme(static_cast<int>(_colorScheme));
+  }
 
   // Thread pool
   static dispatch_once_t onceToken;

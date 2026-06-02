@@ -729,6 +729,22 @@ void ElementManager::UpdateFontScale(float font_scale) {
   }
 }
 
+void ElementManager::UpdateColorScheme(int scheme) {
+  if (scheme != 0 && scheme != 1) {
+    return;
+  }
+  if (scheme == GetLynxEnvConfig().PreferredColorScheme()) {
+    return;
+  }
+  GetLynxEnvConfig().SetPreferredColorScheme(scheme);
+  if (root()) {
+    root()->UpdateDynamicElementStyle(
+        DynamicCSSStylesManager::kUpdateColorScheme, false);
+    auto options = std::make_shared<PipelineOptions>();
+    RequestResolve(options);
+  }
+}
+
 void ElementManager::SetInspectorElementObserver(
     const std::shared_ptr<InspectorElementObserver>
         &inspector_element_observer) {

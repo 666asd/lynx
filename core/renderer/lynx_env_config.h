@@ -54,6 +54,10 @@ class LynxEnvConfig {
     font_scale_sp_only_ = font_scale_sp_only;
   }
 
+  // Color scheme: 0 = light, 1 = dark
+  int PreferredColorScheme() const { return preferred_color_scheme_; }
+  void SetPreferredColorScheme(int scheme) { preferred_color_scheme_ = scheme; }
+
   float DevicePixelRatio() const {
     return layouts_unit_per_px_ * physical_pixels_per_layout_unit_;
   }
@@ -86,6 +90,7 @@ class LynxEnvConfig {
   starlight::LayoutUnit viewport_height_;
   float font_scale_ = 1.f;
   bool font_scale_sp_only_ = false;
+  int preferred_color_scheme_ = 0;
   // Currently, layout unit is equal to default unit used by platform
   // On iOS one layout unit equals to one ios point
   // On Android one layout unit equals to one physical pixel
