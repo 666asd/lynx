@@ -13,6 +13,7 @@
 #include "clay/ui/component/list/list_adapter.h"
 #include "clay/ui/component/list/list_children_helper.h"
 #include "clay/ui/component/list/list_common/layout_types.h"
+#include "clay/ui/component/list/list_item_view.h"
 #include "clay/ui/component/list/list_item_view_holder.h"
 #include "clay/ui/component/list/list_layout_manager_grid.h"
 #include "clay/ui/component/list/list_layout_manager_staggered_grid.h"
@@ -178,6 +179,24 @@ class ListLayoutManagerLinearTest : public ListLayoutManagerTest {};
 class ListLayoutManagerGridTest : public ListLayoutManagerTest {};
 class ListLayoutManagerStaggeredGridTest : public ListLayoutManagerTest {};
 
+TEST_F_UI(ListLayoutManagerLinearTest, ListItemSizeChangedRequestsLayout) {
+  MockListView* list_view = new MockListView(page_.get());
+  auto list_item = std::make_unique<ListItemView>(100, page_.get());
+
+  list_view->BaseView::AddChild(list_item.get(), 0);
+  list_view->Layout();
+  EXPECT_FALSE(list_view->NeedsLayout());
+
+  list_item->SetBound(0.f, 0.f, 100.f, 20.f);
+  list_view->Layout();
+  EXPECT_FALSE(list_view->NeedsLayout());
+
+  list_item->SetBound(0.f, 0.f, 100.f, 40.f);
+  EXPECT_TRUE(list_view->NeedsLayout());
+
+  list_view->BaseView::RemoveChild(list_item.get());
+}
+
 TEST_F_UI(ListLayoutManagerLinearTest, Layout) {
   // Empty list
   {
@@ -258,6 +277,28 @@ TEST_F_UI(ListLayoutManagerLinearTest, Layout) {
       expected_height += (i + 1) * 10.f;
     }
   }
+}
+
+TEST_F_UI(ListLayoutManagerLinearTest, InvalidateLengthCacheOnCrossAxisResize) {
+  MockListView* list_view = new MockListView(page_.get());
+  MockAdapter adapter(list_view);
+  list_view->SetAdapter(&adapter);
+  list_view->SetWidth(300.f);
+  list_view->SetHeight(50.f);
+  for (int i = 0; i < 100; ++i) {
+    adapter.height_list_.emplace_back(10.f);
+  }
+
+  list_view->Layout();
+  EXPECT_EQ(list_view->GetTotalScrollLength(), 1000.f);
+
+  for (auto& height : adapter.height_list_) {
+    height = 20.f;
+  }
+  list_view->SetWidth(390.f);
+  list_view->Layout();
+
+  EXPECT_EQ(list_view->GetTotalScrollLength(), 2000.f);
 }
 
 TEST_F_UI(ListLayoutManagerLinearTest, Scroll) {

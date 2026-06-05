@@ -7,12 +7,21 @@
 #include <memory>
 
 #include "clay/ui/component/component.h"
+#include "clay/ui/component/list/base_list_view.h"
 
 namespace clay {
 
 ListItemView::ListItemView(int32_t id, PageView* page_view)
     : WithTypeInfo(id, page_view) {
   tag_ = "ListItemView";
+}
+
+void ListItemView::OnContentSizeChanged(const FloatRect& old_rect,
+                                        const FloatRect& new_rect) {
+  Component::OnContentSizeChanged(old_rect, new_rect);
+  if (auto* parent = Parent(); parent && parent->Is<BaseListView>()) {
+    static_cast<BaseListView*>(parent)->OnListItemSizeChanged();
+  }
 }
 
 }  // namespace clay

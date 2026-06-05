@@ -20,9 +20,11 @@
 
 namespace clay {
 
-ListLayoutManager::ListLayoutManager(ScrollDirection orientation) {
-  SetOrientation(orientation);
-  length_cache_ = std::make_unique<ListItemLengthCache>();
+ListLayoutManager::ListLayoutManager(ScrollDirection orientation)
+    : length_cache_(std::make_unique<ListItemLengthCache>()) {
+  orientation_ = orientation;
+  orientation_helper_ =
+      ListOrientationHelper::CreateOrientationHelper(this, orientation);
 }
 
 ListLayoutManager::~ListLayoutManager() = default;
@@ -226,6 +228,7 @@ bool ListLayoutManager::SetOrientation(ScrollDirection orientation) {
   orientation_ = orientation;
   orientation_helper_ =
       ListOrientationHelper::CreateOrientationHelper(this, orientation);
+  InvalidateLayoutCache();
   return true;
 }
 
@@ -242,6 +245,8 @@ void ListLayoutManager::SetMainAxisGap(float main_axis_gap) {
     RequestLayout();
   }
 }
+
+void ListLayoutManager::InvalidateLayoutCache() { length_cache_->Clear(); }
 
 void ListLayoutManager::RequestLayout() {
   if (list_view_) {

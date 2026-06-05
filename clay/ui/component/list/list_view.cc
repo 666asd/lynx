@@ -137,16 +137,16 @@ int64_t ListView::GenerateOperationId() {
 void ListView::SetAttribute(const char* attr_c, const clay::Value& value) {
   auto kw = GetKeywordID(attr_c);
   if (kw == KeywordID::kUpdateListInfo) {
-    SetNoDiffInfo(value);
-    is_no_diff_mode_ = true;
+    is_no_diff_mode_ = SetNoDiffInfo(value);
   } else {
     BaseListView::SetAttribute(attr_c, value);
   }
 }
-void ListView::SetNoDiffInfo(const clay::Value& value) {
+bool ListView::SetNoDiffInfo(const clay::Value& value) {
   if (!value.IsMap()) {
     FML_DLOG(ERROR) << "the value of 'update-list-info' must be a map";
-    return;
+    no_diff_info_.reset();
+    return false;
   }
 
   auto info = std::make_unique<ListNoDiffInfo>();
@@ -197,6 +197,7 @@ void ListView::SetNoDiffInfo(const clay::Value& value) {
   }
 
   no_diff_info_ = std::move(info);
+  return true;
 }
 
 }  // namespace clay
