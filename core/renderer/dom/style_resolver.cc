@@ -24,6 +24,7 @@
 #include "core/renderer/css/ng/matcher/selector_matcher.h"
 #include "core/renderer/css/ng/media_query/media_query_evaluator.h"
 #include "core/renderer/css/ng/media_query/media_values.h"
+#include "core/renderer/css/ng/supports/supports_evaluator.h"
 #include "core/renderer/css/parser/css_string_parser.h"
 #include "core/renderer/css/unit_handler.h"
 #include "core/renderer/dom/element.h"
@@ -871,7 +872,8 @@ bool StyleResolver::FragmentsHasMediaQueries(CSSFragment* style_sheet) {
 
 StyleResolver::MatchedVector<css::MatchedRule> StyleResolver::GetCSSMatchedRule(
     AttributeHolder* node, CSSFragment* style_sheet,
-    const css::MediaQueryEvaluator* evaluator) {
+    const css::MediaQueryEvaluator* media_query_evaluator) {
+  const css::SupportsEvaluator supports_evaluator;
   MatchedVector<css::MatchedRule> matched_rules;
   unsigned level = 0;
   if (style_sheet) {
@@ -879,14 +881,17 @@ StyleResolver::MatchedVector<css::MatchedRule> StyleResolver::GetCSSMatchedRule(
       AttributeHolder* node;
       unsigned* level;
       MatchedVector<css::MatchedRule>* matched_rules;
-      const css::MediaQueryEvaluator* evaluator;
+      const css::MediaQueryEvaluator* media_query_evaluator;
+      const css::SupportsEvaluator* supports_evaluator;
     };
-    Ctx ctx{node, &level, &matched_rules, evaluator};
+    Ctx ctx{node, &level, &matched_rules, media_query_evaluator,
+            &supports_evaluator};
     style_sheet->ForEachRuleSet(
         [](css::RuleSet* rule_set, void* cb_data) {
           auto* c = static_cast<Ctx*>(cb_data);
           rule_set->MatchStyles(c->node, *c->level, *c->matched_rules,
-                                c->evaluator);
+                                c->media_query_evaluator,
+                                c->supports_evaluator);
         },
         &ctx);
   }

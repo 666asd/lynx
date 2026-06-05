@@ -27,6 +27,7 @@ namespace css {
 class ConditionRule;
 class MediaQueryEvaluator;
 class RuleInvalidationSet;
+class SupportsEvaluator;
 
 struct MatchedRule {
   MatchedRule(const RuleData* rule_data, unsigned index)
@@ -53,7 +54,8 @@ class RuleSet {
 
   void MatchStyles(StyleNode* node, unsigned& level,
                    base::Vector<MatchedRule>& output,
-                   const MediaQueryEvaluator* evaluator) const;
+                   const MediaQueryEvaluator* media_query_evaluator,
+                   const SupportsEvaluator* supports_evaluator) const;
 
   void MatchOwnStyles(StyleNode* node, unsigned level,
                       base::Vector<MatchedRule>& output) const;

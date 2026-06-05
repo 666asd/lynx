@@ -43,7 +43,7 @@ class StyleResolver {
 
   LYNX_EXPORT_FOR_DEVTOOL static MatchedVector<css::MatchedRule>
   GetCSSMatchedRule(AttributeHolder* node, CSSFragment* style_sheet,
-                    const css::MediaQueryEvaluator* evaluator);
+                    const css::MediaQueryEvaluator* media_query_evaluator);
 
   static bool FragmentsHasMediaQueries(CSSFragment* style_sheet);
 
