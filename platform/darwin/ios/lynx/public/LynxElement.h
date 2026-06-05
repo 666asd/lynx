@@ -7,6 +7,12 @@
 
 #import <Foundation/Foundation.h>
 
+// The Objective-C library marker macro shares this public class name. Keep it
+// out before declaring or extending the class API.
+#ifdef LynxElement
+#undef LynxElement
+#endif
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface LynxElement : NSObject
