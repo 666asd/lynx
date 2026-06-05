@@ -43,6 +43,12 @@ UriSchemeType ParseUriScheme(std::string_view uri) {
   Component scheme;
 
   if (!ExtractScheme(uri.data(), uri.size(), &scheme)) {
+#if OS_MAC
+    // On macOS, local file paths start with "/" and have no schema.
+    if (!uri.empty() && uri[0] == '/') {
+      return UriSchemeType::kLocalFile;
+    }
+#endif
     return UriSchemeType::kInvalid;
   }
   std::string scheme_str(uri.data() + scheme.begin, scheme.len);
